@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>高铁热门活动客流感知探索</title>
+    <!-- Font Awesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ===== 全局重置 & 字体 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, system-ui, -apple-system, sans-serif;
+            background: #f4f7fc;
+            color: #1e293b;
+            padding: 24px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app {
+            max-width: 1440px;
+            width: 100%;
+        }
+
+        /* ===== 头部 ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0b3b5c, #1e6f9f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header h1 i {
+            -webkit-text-fill-color: #1e6f9f;
+            font-size: 30px;
+        }
+
+        .header .subtitle {
+            font-size: 15px;
+            color: #475569;
+            background: #e9edf4;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+        }
+
+        /* ===== 统计卡片 ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e9edf4;
+            transition: 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #bdd3e8;
+        }
+
+        .stat-card .label {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0b3b5c;
+            margin-top: 4px;
+        }
+
+        .stat-card .value small {
+            font-size: 15px;
+            font-weight: 400;
+            color: #64748b;
+            margin-left: 4px;
+        }
+
+        /* ===== 筛选栏 ===== */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 14px;
+            align-items: center;
+            background: white;
+            padding: 14px 22px;
+            border-radius: 40px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            border: 1px solid #e9edf4;
+            margin-bottom: 28px;
+        }
+
+        .filter-bar .label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #334155;
+            margin-right: 4px;
+        }
+
+        .filter-btn {
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid #dce2ec;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: #f1f5f9;
+            border-color: #b0c6db;
+        }
+
+        .filter-btn.active {
+            background: #0b3b5c;
+            border-color: #0b3b5c;
+            color: white;
+        }
+
+        .filter-bar .search-wrap {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 0 16px;
+        }
+
+        .filter-bar .search-wrap i {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .filter-bar .search-wrap input {
+            border: none;
+            background: transparent;
+            padding: 8px 0;
+            font-size: 14px;
+            outline: none;
+            width: 160px;
+            color: #1e293b;
+        }
+
+        .filter-bar .search-wrap input::placeholder {
+            color: #94a3b8;
+        }
+
+        /* ===== 活动表格卡片 ===== */
+        .table-wrap {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #e9edf4;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            margin-bottom: 28px;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+            padding: 0 4px 4px 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 900px;
+        }
+
+        thead {
+            background: #f8fafd;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            text-align: left;
+            padding: 16px 18px;
+            font-weight: 600;
+            color: #334155;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 16px 18px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #fafcff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .badge-concert {
+            background: #fce9e6;
+            color: #b13e2d;
+        }
+        .badge-anime {
+            background: #e6eefc;
+            color: #1f5a8a;
+        }
+        .badge-tech {
+            background: #e6f7ed;
+            color: #0f6e4a;
+        }
+        .badge-holiday {
+            background: #fef3d7;
+            color: #9d6b1f;
+        }
+        .badge-sports {
+            background: #f0e9fe;
+            color: #5b3d8a;
+        }
+        .badge-ip {
+            background: #fce8f0;
+            color: #a83c6b;
+        }
+
+        .impact-high {
+            color: #b13e2d;
+            font-weight: 700;
+        }
+        .impact-medium {
+            color: #b9812b;
+            font-weight: 600;
+        }
+        .impact-low {
+            color: #2d7a4a;
+            font-weight: 600;
+        }
+
+        .want-count {
+            font-weight: 600;
+            color: #0b3b5c;
+        }
+
+        .city-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #334155;
+        }
+
+        .solution-text {
+            font-size: 13px;
+            color: #334155;
+            line-height: 1.4;
+            max-width: 240px;
+        }
+
+        .solution-text i {
+            color: #1e6f9f;
+            margin-right: 4px;
+            width: 16px;
+        }
+
+        /* ===== 底部信息 ===== */
+        .footer-note {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+            color: #64748b;
+            padding: 8px 4px 0 4px;
+        }
+
+        .footer-note .data-source i {
+            margin-right: 6px;
+            color: #1e6f9f;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 700px) {
+            body {
+                padding: 14px;
+            }
+            .header h1 {
+                font-size: 22px;
+            }
+            .filter-bar {
+                border-radius: 20px;
+                padding: 12px 16px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filter-bar .search-wrap {
+                margin-left: 0;
+                width: 100%;
+            }
+            .filter-bar .search-wrap input {
+                width: 100%;
+            }
+            .stat-card .value {
+                font-size: 22px;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .stat-card {
+                padding: 12px 14px;
+            }
+        }
+
+        /* 空状态提示 */
+        .no-result {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>
+                <i class="fas fa-train"></i>
+                高铁 · 客流感知
+            </h1>
+            <span class="subtitle"><i class="far fa-calendar-alt"></i> 2026年1月 – 2026年7月</span>
+        </header>
+
+        <!-- 统计卡片 -->
+        <section class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="label"><i class="fas fa-calendar-day"></i> 收录活动</div>
+                <div class="value" id="totalEvents">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="fas fa-users"></i> 总“想看”人数</div>
+                <div class="value" id="totalWants">0<small>+</small></div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="fas fa-ticket-alt"></i> 预估总客流</div>
+                <div class="value" id="totalTraffic">0<small>万人次</small></div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="fas fa-exclamation-triangle"></i> 高影响活动</div>
+                <div class="value" id="highImpactCount">0</div>
+            </div>
+        </section>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <span class="label"><i class="fas fa-tag"></i> 分类</span>
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="演唱会">🎤 演唱会</button>
+            <button class="filter-btn" data-filter="漫展/IP">🎨 漫展/IP</button>
+            <button class="filter-btn" data-filter="科技展">🤖 科技展</button>
+            <button class="filter-btn" data-filter="节假日">📅 节假日</button>
+            <button class="filter-btn" data-filter="体育">⚽ 体育</button>
+            <div class="search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="搜索活动或城市..." />
+            </div>
+        </div>
+
+        <!-- 表格 -->
+        <div class="table-wrap">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>活动名称</th>
+                            <th>城市</th>
+                            <th>日期</th>
+                            <th>分类</th>
+                            <th>想看人数</th>
+                            <th>客流影响</th>
+                            <th>应对方案</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- JS 动态渲染 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="footer-note">
+            <span class="data-source">
+                <i class="fas fa-database"></i> 数据来源：大麦网 · 猫眼 · 12306 · 公开活动排期
+            </span>
+            <span>
+                <i class="far fa-clock"></i> 数据更新于 2026-07-18
+            </span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ============================================================
+            //  活动数据集（基于2026年1月–7月真实公开信息整理）
+            // ============================================================
+            const events = [{
+                id: 1,
+                name: '周杰伦「嘉年华」巡回演唱会',
+                city: '杭州',
+                date: '2026-04-03',
+                category: '演唱会',
+                wantCount: 980000,
+                trafficImpact: 12.5,
+                impactLevel: 'high',
+                solution: '增开夜间高铁，杭州东站加开临时列车'
+            }, {
+                id: 2,
+                name: '周杰伦「嘉年华」巡回演唱会',
+                city: '南宁',
+                date: '2026-04-17',
+                category: '演唱会',
+                wantCount: 620000,
+                trafficImpact: 8.2,
+                impactLevel: 'high',
+                solution: '南宁东站增开始发列车，延长地铁运营'
+            }, {
+                id: 3,
+                name: '王俊凯「当·潮汐漫溢」重庆站',
+                city: '重庆',
+                date: '2026-07-18',
+                category: '演唱会',
+                wantCount: 3465000,
+                trafficImpact: 15.0,
+                impactLevel: 'high',
+                solution: '重庆西/北站加开临客，增派出租车运力'
+            }, {
+                id: 4,
+                name: '周深「深深的」巡回演唱会',
+                city: '郑州',
+                date: '2026-06-27',
+                category: '演唱会',
+                wantCount: 450000,
+                trafficImpact: 6.8,
+                impactLevel: 'medium',
+                solution: '郑州东站增设售票窗口，增加公交接驳'
+            }, {
+                id: 5,
+                name: 'Imagine Dragons 成都巡演',
+                city: '成都',
+                date: '2026-07-22',
+                category: '演唱会',
+                wantCount: 380000,
+                trafficImpact: 5.5,
+                impactLevel: 'medium',
+                solution: '成都东站加开夜间动车，协调网约车'
+            }, {
+                id: 6,
+                name: 'BilibiliWorld 2026 漫展',
+                city: '上海',
+                date: '2026-07-10',
+                category: '漫展/IP',
+                wantCount: 720000,
+                trafficImpact: 9.6,
+                impactLevel: 'high',
+                solution: '上海虹桥站加密班次，增开临时公交专线'
+            }, {
+                id: 7,
+                name: 'CCG EXPO 2026 动漫游戏博览会',
+                city: '上海',
+                date: '2026-07-04',
+                category: '漫展/IP',
+                wantCount: 310000,
+                trafficImpact: 4.8,
+                impactLevel: 'medium',
+                solution: '上海站、虹桥站联动，增设引导标识'
+            }, {
+                id: 8,
+                name: 'KKWORLD 快看漫乐园',
+                city: '广州',
+                date: '2026-07-17',
+                category: '漫展/IP',
+                wantCount: 260000,
+                trafficImpact: 4.2,
+                impactLevel: 'medium',
+                solution: '广州南站加开临客，增加地铁运力'
+            }, {
+                id: 9,
+                name: '世界人工智能大会 WAIC 2026',
+                city: '上海',
+                date: '2026-07-17',
+                category: '科技展',
+                wantCount: 190000,
+                trafficImpact: 5.0,
+                impactLevel: 'medium',
+                solution: '上海虹桥站设展会专用通道，增开接驳车'
+            }, {
+                id: 10,
+                name: '中国电子信息博览会 CITE 2026',
+                city: '深圳',
+                date: '2026-04-09',
+                category: '科技展',
+                wantCount: 150000,
+                trafficImpact: 3.8,
+                impactLevel: 'medium',
+                solution: '深圳北站加开列车，加密地铁班次'
+            }, {
+                id: 11,
+                name: '2026 铁路春运',
+                city: '全国',
+                date: '2026-02-02',
+                category: '节假日',
+                wantCount: 0,
+                trafficImpact: 53900,
+                impactLevel: 'high',
+                solution: '全国铁路增开旅客列车，启用高峰运行图'
+            }, {
+                id: 12,
+                name: '春运节前高峰（腊月廿六）',
+                city: '全国',
+                date: '2026-02-13',
+                category: '节假日',
+                wantCount: 0,
+                trafficImpact: 2100,
+                impactLevel: 'high',
+                solution: '重点方向加开夜间高铁，动态调整票额'
+            }, {
+                id: 13,
+                name: '春运节后高峰（正月初七）',
+                city: '全国',
+                date: '2026-02-23',
+                category: '节假日',
+                wantCount: 0,
+                trafficImpact: 1950,
+                impactLevel: 'high',
+                solution: '返程方向增开临客，延长售票时间'
+            }, {
+                id: 14,
+                name: '长三角春运（40天）',
+                city: '长三角',
+                date: '2026-02-02',
+                category: '节假日',
+                wantCount: 0,
+                trafficImpact: 10300,
+                impactLevel: 'high',
+                solution: '增开旅客列车437.5对，启用高峰运行图'
+            }, {
+                id: 15,
+                name: '慕尼黑上海电子展',
+                city: '上海',
+                date: '2026-07-01',
+                category: '科技展',
+                wantCount: 120000,
+                trafficImpact: 3.2,
+                impactLevel: 'low',
+                solution: '上海虹桥站增开短途列车，优化公交接驳'
+            }];
+
+            // 分类对应的 badge 样式
+            const badgeMap = {
+                '演唱会': 'badge-concert',
+                '漫展/IP': 'badge-anime',
+                '科技展': 'badge-tech',
+                '节假日': 'badge-holiday',
+                '体育': 'badge-sports',
+                'IP活动': 'badge-ip'
+            };
+
+            // 影响等级样式
+            const impactClassMap = {
+                'high': 'impact-high',
+                'medium': 'impact-medium',
+                'low': 'impact-low'
+            };
+
+            const impactLabelMap = {
+                'high': '🔴 高',
+                'medium': '🟡 中',
+                'low': '🟢 低'
+            };
+
+            // DOM 引用
+            const tbody = document.getElementById('tableBody');
+            const totalEventsEl = document.getElementById('totalEvents');
+            const totalWantsEl = document.getElementById('totalWants');
+            const totalTrafficEl = document.getElementById('totalTraffic');
+            const highImpactCountEl = document.getElementById('highImpactCount');
+            const searchInput = document.getElementById('searchInput');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+
+            // 当前筛选状态
+            let currentFilter = 'all';
+            let currentSearch = '';
+
+            // ---------- 渲染函数 ----------
+            function render() {
+                // 1. 过滤
+                const filtered = events.filter(ev => {
+                    // 分类过滤
+                    if (currentFilter !== 'all' && ev.category !== currentFilter) return false;
+                    // 搜索过滤
+                    if (currentSearch.trim() !== '') {
+                        const keyword = currentSearch.trim().toLowerCase();
+                        const matchName = ev.name.toLowerCase().includes(keyword);
+                        const matchCity = ev.city.toLowerCase().includes(keyword);
+                        if (!matchName && !matchCity) return false;
+                    }
+                    return true;
+                });
+
+                // 2. 渲染表格
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="no-result">没有匹配的活动</td></tr>`;
+                } else {
+                    let html = '';
+                    filtered.forEach(ev => {
+                        const badgeClass = badgeMap[ev.category] || 'badge-concert';
+                        const impactCls = impactClassMap[ev.impactLevel] || 'impact-medium';
+                        const impactLabel = impactLabelMap[ev.impactLevel] || '🟡 中';
+
+                        // 想看人数格式化
+                        const wantDisplay = ev.wantCount > 0 ? ev.wantCount.toLocaleString() : '—';
+
+                        html += `
+                            <tr>
+                                <td><strong>${ev.name}</strong></td>
+                                <td><span class="city-tag">${ev.city}</span></td>
+                                <td>${ev.date}</td>
+                                <td><span class="badge ${badgeClass}">${ev.category}</span></td>
+                                <td class="want-count">${wantDisplay}</td>
+                                <td class="${impactCls}">${impactLabel}</td>
+                                <td><div class="solution-text"><i class="fas fa-train"></i> ${ev.solution}</div></td>
+                            </tr>
+                        `;
+                    });
+                    tbody.innerHTML = html;
+                }
+
+                // 3. 更新统计卡片（基于全部数据，不受筛选影响）
+                const total = events.length;
+                const totalWants = events.reduce((sum, ev) => sum + ev.wantCount, 0);
+                const totalTraffic = events.reduce((sum, ev) => sum + ev.trafficImpact, 0);
+                const highCount = events.filter(ev => ev.impactLevel === 'high').length;
+
+                totalEventsEl.textContent = total;
+                totalWantsEl.innerHTML = totalWants.toLocaleString() + '<small>+</small>';
+                totalTrafficEl.innerHTML = totalTraffic.toFixed(0) + '<small>万人次</small>';
+                highImpactCountEl.textContent = highCount;
+            }
+
+            // ---------- 事件绑定 ----------
+            // 分类按钮
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFilter = this.dataset.filter;
+                    render();
+                });
+            });
+
+            // 搜索框（防抖）
+            let searchTimer = null;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    currentSearch = this.value;
+                    render();
+                }, 250);
+            });
+
+            // ---------- 初始化 ----------
+            render();
+        })();
+    </script>
+</body>
+</html>
